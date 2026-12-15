@@ -64,7 +64,7 @@
   });
 
   // Hero, quote, closing
-  $('hero-photo').src = C.heroPhoto;
+  setImg($('hero-photo'), C.heroPhoto, 1600);
   $('hero-tagline').textContent = C.heroTagline;
   $('hero-names').textContent = names;
   $('hero-date').textContent = fmtDay.format(new Date(first.start));
@@ -105,7 +105,7 @@
   // Couple
   [['groom', C.couple.groom], ['bride', C.couple.bride]].forEach(function (p) {
     var box = $(p[0]), d = p[1], img = el('img');
-    img.src = d.photo; img.alt = d.name; img.loading = 'lazy';
+    setImg(img, d.photo, 800); img.alt = d.name; img.loading = 'lazy';
     box.append(img, el('h3', null, d.full), el('p', null, d.parents));
   });
 
@@ -143,19 +143,44 @@
   $('gift-address').append(el('h3', null, ad.label), el('p', null, ad.recipient), el('p', null, ad.text), ab);
 
   // Gallery + lightbox
-  var lb = $('lightbox'), lbImg = lb.querySelector('img'), idx = 0;
-  function show(i) {
-    idx = (i + C.gallery.length) % C.gallery.length;
-    lbImg.src = C.gallery[idx].src; lbImg.alt = C.gallery[idx].alt;
+  var PLACEHOLDER = 'assets/placeholder.svg';
+  // "drive:FILE_ID" atau URL Drive/ID -> URL gambar langsung; selain itu dipakai apa adanya
+  function imgUrl(src, w) {
+    src = String(src || '');
+    var m = /^drive:([\w-]{10,})$/.exec(src) ||
+      /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/.exec(src);
+    return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w' + w : src;
   }
-  C.gallery.forEach(function (g, i) {
-    var b = el('button'), img = el('img');
-    b.type = 'button'; b.setAttribute('aria-label', 'Buka ' + g.alt);
-    img.src = g.src; img.alt = g.alt; img.loading = 'lazy'; img.decoding = 'async';
-    b.appendChild(img);
-    b.addEventListener('click', function () { show(i); lb.hidden = false; });
-    $('gallery-grid').appendChild(b);
-  });
+  function setImg(img, src, w) {
+    img.onerror = function () { img.onerror = null; img.src = PLACEHOLDER; };
+    img.src = imgUrl(src, w);
+  }
+  var lb = $('lightbox'), lbImg = lb.querySelector('img'), idx = 0, gallery = C.gallery;
+  function show(i) {
+    idx = (i + gallery.length) % gallery.length;
+    setImg(lbImg, gallery[idx].src, 1600); lbImg.alt = gallery[idx].alt;
+  }
+  function renderGallery() {
+    var grid = $('gallery-grid'); grid.textContent = '';
+    gallery.forEach(function (g, i) {
+      var b = el('button'), img = el('img');
+      b.type = 'button'; b.setAttribute('aria-label', 'Buka ' + g.alt);
+      img.alt = g.alt; img.loading = 'lazy'; img.decoding = 'async';
+      setImg(img, g.src, 600);
+      b.appendChild(img);
+      b.addEventListener('click', function () { show(i); lb.hidden = false; });
+      grid.appendChild(b);
+    });
+  }
+  renderGallery();
+  if (C.driveFolderId && C.scriptUrl) {
+    fetch(C.scriptUrl + '?gallery=1').then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok || !d.files || !d.files.length) return;
+        gallery = d.files.map(function (f, i) { return { src: 'drive:' + f.id, alt: unesc(f.name) || 'Foto ' + (i + 1) }; });
+        renderGallery();
+      }).catch(function () {});
+  }
   lb.querySelector('.lb-close').addEventListener('click', function () { lb.hidden = true; });
   lb.querySelector('.lb-prev').addEventListener('click', function () { show(idx - 1); });
   lb.querySelector('.lb-next').addEventListener('click', function () { show(idx + 1); });

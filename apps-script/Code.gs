@@ -5,6 +5,8 @@
  */
 var WISHES_SHEET = 'Wishes';
 var GUESTS_SHEET = 'Guests'; // opsional: kolom A = slug, B = nama tampilan
+var DRIVE_FOLDER_ID = ''; // opsional: ID folder Drive berisi foto galeri
+var MAX_FILES = 60;
 var HEADERS = ['Timestamp', 'Name', 'Attendance', 'Guests', 'Message'];
 var ATTENDANCE = ['hadir', 'tidak hadir', 'ragu'];
 var MAX_NAME = 60, MAX_MESSAGE = 500, MAX_GUESTS = 10, MAX_WISHES_RETURNED = 200;
@@ -75,6 +77,24 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+
+  // ?gallery=1 -> daftar gambar di folder Drive (folder harus dibagikan "Anyone with the link")
+  if (p.gallery) {
+    if (!DRIVE_FOLDER_ID) return json_({ ok: false });
+    try {
+      var files = [], it = DriveApp.getFolderById(DRIVE_FOLDER_ID).getFiles();
+      while (it.hasNext() && files.length < MAX_FILES) {
+        var f = it.next();
+        if (String(f.getMimeType()).indexOf('image/') === 0) {
+          files.push({ id: f.getId(), name: esc_(sanitize_(f.getName().replace(/\.[^.]+$/, ''), 80)) });
+        }
+      }
+      files.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+      return json_({ ok: true, files: files });
+    } catch (err) {
+      return json_({ ok: false });
+    }
+  }
 
   // ?guest=slug -> { name } dari sheet "Guests" (opsional)
   if (p.guest) {

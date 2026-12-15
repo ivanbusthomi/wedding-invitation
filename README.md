@@ -27,6 +27,15 @@ Edit `js/config.js`: nama mempelai, `events` (ISO + zona waktu), link Maps, bank
 
 Uji lokal: `python3 -m http.server` lalu buka `http://localhost:8000/?to=Lorem+Ipsum`.
 
+## Foto dari Google Drive (opsional)
+
+1. Unggah foto (sudah dikompres) ke folder Drive, bagikan **Anyone with the link → Viewer**.
+2. **Per file**: di `js/config.js` tulis `src: "drive:FILE_ID"` (ID ada di URL berbagi `.../d/FILE_ID/view`) atau tempel URL berbagi langsung. Berlaku untuk `heroPhoto`, foto mempelai, dan `gallery`. Gambar dimuat lewat `drive.google.com/thumbnail?id=FILE_ID&sz=wLEBAR`.
+3. **Seluruh folder**: isi `DRIVE_FOLDER_ID` di `Code.gs` dan `driveFolderId` di config (ID dari URL `.../folders/FOLDER_ID`). Pada deploy ulang, Apps Script akan meminta izin Drive (scope `drive.readonly`); setujui. Galeri otomatis berisi semua gambar di folder (maks 60, urut nama). Buat **New version** setelah mengubah `Code.gs`.
+4. Jika Drive belum diatur atau gagal, galeri/foto memakai `assets/placeholder.svg`.
+
+Catatan: Drive punya batas kuota/rate limit dan bukan CDN; untuk tamu banyak, foto bisa gagal dimuat sesaat. Foto di folder yang dibagikan publik bisa dilihat siapa pun yang punya link. Untuk performa terbaik, simpan foto langsung di repo (`assets/`).
+
 ## 3. Aktifkan GitHub Pages
 
 1. Push ke `main`.

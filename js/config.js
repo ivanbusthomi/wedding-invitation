@@ -11,6 +11,11 @@ window.WEDDING_CONFIG = {
   // Opsional: ?to=slug -> nama tampilan dari sheet "Guests" (lihat README).
   useGuestList: false,
 
+  // Opsional: ID folder Google Drive publik ("Anyone with the link"). Jika diisi (dan scriptUrl ada),
+  // galeri dimuat dari folder itu via Apps Script; daftar `gallery` di bawah jadi cadangan.
+  driveFolderId: "",
+  // Foto lain (hero, mempelai, galeri) boleh berupa "drive:FILE_ID" atau URL berbagi Drive.
+
   music: "assets/music.mp3", // opsional; taruh file sendiri (bebas hak cipta)
 
   couple: {
